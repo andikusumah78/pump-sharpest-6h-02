@@ -12,11 +12,11 @@ import json
 import sys
 from collections import deque
 
-STAKE = 30_000_000          # 0.03 SOL per coin
+STAKE = 11_000_000          # 0.011 SOL per coin
 MIN_AGE_SLOTS = 40          # coin must have traded for a while
 DIP_RATIO = 0.66            # price at most 66% of the window high
 WINDOW_SLOTS = 40           # look-back for the high
-MIN_BUYERS = 3              # distinct buyers in the window
+MIN_BUYERS = 5              # distinct buyers in the window
 MIN_REAL_RESERVES = 2_500_000_000   # 2.5 SOL real reserves
 TAKE_PROFIT = 1.20
 STOP_LOSS = 0.92
@@ -44,6 +44,7 @@ def main():
     coins = {}
     positions = {}   # mint -> {"tokens": int, "entry_price": float, "slot": int}
     pending_buy = {}  # mint -> slot ordered
+    traded = set()    # one buy per coin, ever
     order_seq = 0
     out = sys.stdout
 
@@ -139,7 +140,7 @@ def main():
         if len(positions) + len(pending_buy) < MAX_POSITIONS:
             candidates = []
             for mint, coin in coins.items():
-                if mint in positions or mint in pending_buy:
+                if mint in positions or mint in pending_buy or mint in traded:
                     continue
                 if slot - coin.first_slot < MIN_AGE_SLOTS:
                     continue
@@ -170,6 +171,7 @@ def main():
                     "max_slippage_bps": SLIPPAGE_BPS,
                 })
                 pending_buy[mint] = slot
+                traded.add(mint)
 
         out.write(json.dumps({"type": "reply", "seq": seq,
                               "orders": orders}) + "\n")
